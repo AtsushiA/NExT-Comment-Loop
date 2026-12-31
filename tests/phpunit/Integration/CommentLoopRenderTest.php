@@ -74,4 +74,67 @@ class CommentLoopRenderTest extends WP_UnitTestCase {
 
 		$this->assertSame( 2, substr_count( $output, 'next-comment-item' ) );
 	}
+
+	/**
+	 * 非公開・下書き投稿に付いた承認済みコメントは表示しないこと。
+	 */
+	public function test_does_not_render_comments_on_non_public_posts(): void {
+		foreach ( array( 'private', 'draft' ) as $status ) {
+			$post_id = self::factory()->post->create(
+				array( 'post_status' => $status )
+			);
+
+			self::factory()->comment->create(
+				array(
+					'comment_post_ID'  => $post_id,
+					'comment_content'  => '非公開コメント-' . $status,
+					'comment_approved' => '1',
+				)
+			);
+		}
+
+		$block_markup = '<!-- wp:next/comment-loop --><!-- wp:next/comment-content /--><!-- /wp:next/comment-loop -->';
+
+		$output = do_blocks( $block_markup );
+
+		$this->assertStringNotContainsString( '非公開コメント-', $output );
+		$this->assertStringContainsString( 'コメントはありません。', $output );
+	}
+
+	/**
+	 * パスワード保護された投稿のコメントは、パスワード未入力の閲覧者には表示しないこと。
+	 */
+	public function test_does_not_render_comments_on_password_protected_posts(): void {
+		$protected_id = self::factory()->post->create(
+			array(
+				'post_status'   => 'publish',
+				'post_password' => 'secret',
+			)
+		);
+		$public_id    = self::factory()->post->create(
+			array( 'post_status' => 'publish' )
+		);
+
+		self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $protected_id,
+				'comment_content'  => '保護されたコメント',
+				'comment_approved' => '1',
+			)
+		);
+		self::factory()->comment->create(
+			array(
+				'comment_post_ID'  => $public_id,
+				'comment_content'  => '公開コメント',
+				'comment_approved' => '1',
+			)
+		);
+
+		$block_markup = '<!-- wp:next/comment-loop --><!-- wp:next/comment-content /--><!-- /wp:next/comment-loop -->';
+
+		$output = do_blocks( $block_markup );
+
+		$this->assertStringNotContainsString( '保護されたコメント', $output );
+		$this->assertStringContainsString( '公開コメント', $output );
+	}
 }

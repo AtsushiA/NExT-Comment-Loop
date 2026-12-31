@@ -42,27 +42,27 @@ if ( empty( $post_types ) ) {
 
 $comment_items = get_comments(
 	array(
-		'status'    => 'approve',
-		'number'    => $number,
-		'orderby'   => 'comment_date',
-		'order'     => $comment_order,
-		'post_type' => $post_types,
+		'status'       => 'approve',
+		'number'       => $number,
+		'orderby'      => 'comment_date',
+		'order'        => $comment_order,
+		'post_type'    => $post_types,
+		// 非公開・下書き・予約投稿などに付いたコメントを公開ページに出さない.
+		'post_status'  => 'publish',
+		// エディターのノート（WordPress 6.9+ の comment_type 'note'）は表示対象外.
+		'type__not_in' => array( 'note' ),
 	)
 );
 
 $wrapper_attributes = get_block_wrapper_attributes();
 
-if ( empty( $comment_items ) ) {
-	printf(
-		'<div %s><p>%s</p></div>', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$wrapper_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		esc_html__( 'コメントはありません。', 'next-comment-loop' )
-	);
-	return;
-}
-
 $items = '';
 foreach ( $comment_items as $comment_item ) {
+	// パスワード保護された投稿のコメントは、閲覧者がパスワードを入力済みの場合のみ表示する（コアの comments_template と同じ挙動）.
+	if ( post_password_required( (int) $comment_item->comment_post_ID ) ) {
+		continue;
+	}
+
 	$item_content = '';
 	foreach ( $block->inner_blocks as $inner_block ) {
 		$item_content .= ( new WP_Block(
@@ -71,6 +71,15 @@ foreach ( $comment_items as $comment_item ) {
 		) )->render();
 	}
 	$items .= '<div class="next-comment-item">' . $item_content . '</div>';
+}
+
+if ( '' === $items ) {
+	printf(
+		'<div %s><p>%s</p></div>', // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$wrapper_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		esc_html__( 'コメントはありません。', 'next-comment-loop' )
+	);
+	return;
 }
 
 printf(
