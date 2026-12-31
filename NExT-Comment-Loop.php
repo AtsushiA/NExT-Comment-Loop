@@ -38,10 +38,10 @@ function next_comment_loop_register_blocks(): void {
 		true
 	);
 
-	register_block_type_from_metadata( __DIR__ . '/src/comment-loop' );
-	register_block_type_from_metadata( __DIR__ . '/src/comment-date' );
-	register_block_type_from_metadata( __DIR__ . '/src/comment-author' );
-	register_block_type_from_metadata( __DIR__ . '/src/comment-content' );
-	register_block_type_from_metadata( __DIR__ . '/src/comment-post-title' );
+	register_block_type_from_metadata( __DIR__ . '/build/comment-loop' );
+	register_block_type_from_metadata( __DIR__ . '/build/comment-date' );
+	register_block_type_from_metadata( __DIR__ . '/build/comment-author' );
+	register_block_type_from_metadata( __DIR__ . '/build/comment-content' );
+	register_block_type_from_metadata( __DIR__ . '/build/comment-post-title' );
 }
 add_action( 'init', 'next_comment_loop_register_blocks' );
